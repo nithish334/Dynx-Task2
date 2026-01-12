@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Weather App</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gradient-to-br from-sky-400 via-blue-500 to-indigo-600 min-h-screen flex items-center justify-center">
+
+  <div class="backdrop-blur-lg bg-white/30 border border-white/40 p-8 rounded-2xl shadow-2xl w-[420px] text-center text-white">
+
+    <h1 class="text-3xl font-bold mb-1">Weather App</h1>
+    <p class="text-white/80 mb-6">Current & 5-Day Forecast</p>
+
+    <input
+      type="text"
+      id="cityInput"
+      placeholder="Enter city name"
+      class="w-full p-3 rounded-lg text-black mb-4 focus:outline-none"
+    >
+
+    <button
+      onclick="getWeather()"
+      class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 py-3 rounded-lg font-semibold hover:scale-105 transition"
+    >
+      Get Weather
+    </button>
+
+    <!-- Current Weather -->
+    <div id="currentWeather" class="mt-6 hidden">
+      <h2 id="cityName" class="text-2xl font-bold"></h2>
+      <img id="icon" class="mx-auto w-20">
+      <p id="temp" class="text-xl"></p>
+      <p id="desc" class="capitalize"></p>
+    </div>
+
+    <!-- Forecast -->
+    <div id="forecast" class="mt-6 grid grid-cols-2 gap-4 hidden"></div>
+
+    <p id="error" class="text-red-200 mt-4"></p>
+  </div>
+
+  <script>
+    const apiKey = "9ae3c6a2155da12ffc41a413ff64d148";
+
+    function getWeather() {
+      const city = document.getElementById("cityInput").value;
+      const error = document.getElementById("error");
+
+      if (city === "") {
+        error.textContent = "Please enter a city name";
+        return;
+      }
+
+      error.textContent = "";
+
+      // Current weather
+      fetch(`https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${apiKey}&units=metric`)
+        .then(res => res.json())
+        .then(data => {
+          document.getElementById("currentWeather").classList.remove("hidden");
+          document.getElementById("cityName").textContent = data.name;
+          document.getElementById("temp").textContent = `${data.main.temp} °C`;
+          document.getElementById("desc").textContent = data.weather[0].description;
+          document.getElementById("icon").src =
+            `https://openweathermap.org/img/wn/${data.weather[0].icon}@2x.png`;
+        });
+
+      // 5-day forecast
+      fetch(`https://api.openweathermap.org/data/2.5/forecast?q=${city}&appid=${apiKey}&units=metric`)
+        .then(res => res.json())
+        .then(data => {
+          const forecastDiv = document.getElementById("forecast");
+          forecastDiv.innerHTML = "";
+          forecastDiv.classList.remove("hidden");
+
+          // Pick one forecast per day (12:00 PM)
+          const dailyData = data.list.filter(item =>
+            item.dt_txt.includes("12:00:00")
+          );
+
+          dailyData.slice(0, 5).forEach(day => {
+            const date = new Date(day.dt_txt).toDateString();
+
+            forecastDiv.innerHTML += `
+              <div class="bg-white/20 p-3 rounded-lg text-center">
+                <p class="text-sm font-semibold">${date}</p>
+                <img src="https://openweathermap.org/img/wn/${day.weather[0].icon}@2x.png" class="mx-auto w-12">
+                <p>${day.main.temp} °C</p>
+                <p class="text-xs capitalize">${day.weather[0].description}</p>
+              </div>
+            `;
+          });
+        })
+        .catch(() => {
+          error.textContent = "City not found";
+        });
+    }
+  </script>
+
+</body>
+</html>
